@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Foto del Día (NASA)</title>
+  <style>
+    :root{
+      --bg:#0a0020; /* morado profundo */
+      --card:#0d0630; /* morado oscuro */
+      --muted:#9aa4b2;
+      --accent:#6ef7e7; /* verde espacial */
+      --glass: rgba(255,255,255,0.04);
+      --maxw:900px;
+      --grad1:#12002f; /* azul/morado */
+      --grad2:#001a3d; /* azul oscuro */
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--grad1) 0%, var(--grad2) 100%);
+      color:#e6eef6;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      padding:24px;
+    }
+
+    .container{
+      width:100%;
+      max-width:var(--maxw);
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border-radius:12px;
+      padding:18px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.05);
+      position:relative;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    h1{font-size:1.15rem;margin:0;color:#6ef7e7}
+    p.lead{margin:0;color:var(--muted);font-size:0.95rem}
+
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      margin:14px 0;
+      flex-wrap:wrap;
+      position:relative;
+    }
+
+    button{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.15);
+      color:#6ef7e7;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      transition:transform .08s ease, background .12s;
+    }
+    button:hover{transform:translateY(-2px)}
+
+    .primary{
+      background:linear-gradient(90deg, rgba(110,247,231,0.22), rgba(110,247,231,0.1));
+      border-color: rgba(110,247,231,0.4);
+      color:#00fff7;
+      font-weight:700;
+      padding:8px 14px;
+    }
+
+    /* NUEVO: Botón para abrir calendario */
+    #openCalendarBtn{
+      margin-left:auto;
+      background:linear-gradient(90deg, rgba(140,110,247,0.22), rgba(110,190,247,0.1));
+      border-color: rgba(140,110,247,0.4);
+      color:#c9afff;
+      font-weight:600;
+    }
+
+    /* Calendario flotante */
+    #calendarBox{
+      display:none;
+      position:absolute;
+      background:#0f0a2f;
+      padding:12px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.1);
+      top:56px;
+      right:0px;
+      z-index:999;
+      box-shadow:0 8px 20px rgba(0,0,0,0.4);
+      width:220px;
+    }
+    #dateInput{
+      padding:8px;
+      border-radius:6px;
+      border:1px solid rgba(255,255,255,0.09);
+      background:#1a1340;
+      color:#fff;
+      width:100%;
+    }
+
+    #selectDateBtn{
+      margin-top:8px;
+      width:100%;
+      background:rgba(110,247,231,0.2);
+      border-color:rgba(110,247,231,0.5);
+      color:#052b2a;
+      font-weight:700;
+      padding:8px;
+      border-radius:6px;
+    }
+
+    /* CARD */
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.05));
+      border-radius:10px;
+      padding:14px;
+      display:grid;
+      gap:12px;
+      grid-template-columns: 1fr;
+      align-items:start;
+      border:1px solid rgba(255,255,255,0.05);
+    }
+
+    .media{
+      width:100%;
+      height:480px;
+      border-radius:8px;
+      background:linear-gradient(180deg, #05001f, #0b0044);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      position:relative;
+    }
+    .media img{
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      display:block;
+    }
+    .media iframe{
+      width:100%;
+      height:100%;
+      border:0;
+    }
+
+    .meta{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .title{
+      font-weight:700;
+      font-size:1rem;
+      color:#6ef7e7;
+    }
+    .date{
+      color:var(--muted);
+      font-size:0.9rem;
+    }
+
+    .explanation{
+      color:#c8d6ff;
+      line-height:1.5;
+      font-size:0.95rem;
+      max-height:220px;
+      overflow:auto;
+      padding-right:6px;
+    }
+
+    .links{display:flex;gap:8px;flex-wrap:wrap}
+    .loader{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:rgba(5,0,25,0.6);
+      font-weight:700;
+      font-size:0.95rem;
+    }
+
+    .error{
+      padding:10px;
+      background: rgba(255,80,80,0.1);
+      color:#ffcccc;
+      border-radius:8px;
+      border:1px solid rgba(255,80,80,0.2);
+    }
+
+    footer{margin-top:12px;color:var(--muted);font-size:0.85rem;text-align:right}
+    @media (max-width:720px){.media{height:320px} #calendarBox{right:10px; top:72px; width:190px}}
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div>
+        <h1>Foto del Día (NASA)</h1>
+        <p class="lead">Muestra la imagen o video del día, permite buscar por fecha y descargar en HD.</p>
+      </div>
+    </header>
+
+    <div class="controls" aria-label="Controles">
+      <button id="prevBtn" title="Anterior">◀ Anterior</button>
+      <button id="todayBtn" class="primary" title="Hoy">Hoy</button>
+      <button id="nextBtn" title="Siguiente">Siguiente ▶</button>
+
+      <!-- NUEVO BOTÓN -->
+      <button id="openCalendarBtn" title="Buscar por fecha">📅 Buscar por fecha</button>
+
+      <!-- Calendario flotante dentro de controls para posicionamiento -->
+      <div id="calendarBox">
+        <input type="date" id="dateInput" max="" />
+        <button id="selectDateBtn">Buscar</button>
+      </div>
+    </div>
+
+    <section class="card" id="card">
+      <div class="media" id="media">
+        <div class="loader" id="loader" style="display:none">Cargando...</div>
+      </div>
+
+      <div class="meta">
+        <div>
+          <div class="title" id="title">Título</div>
+          <div class="date" id="date">Fecha</div>
+        </div>
+        <div class="links" id="links"></div>
+      </div>
+
+      <div class="explanation" id="explanation">Descripción...</div>
+      <div id="error" style="display:none" class="error" role="alert"></div>
+    </section>
+
+    <footer>Montaje Básico NASA APOD.</footer>
+    <footer>Creado por GNH, By Soft Control.</footer>
+    <footer>Derechos reservados a la NASA y Soft Control.</footer>
+  </div>
+
+  <script>
+    // -------------------------
+    // CONFIG
+    // -------------------------
+    // EN ESTA LINEA SE CONFIGURA EL API QUE SOLICITAMOS EN LA NASA
+    const NASA_API_KEY = 'BQKOgpbkHdjKBg9xgV7Z1EUFOoL3S8RMx8WN1PBA';
+    const BASE = 'https://api.nasa.gov/planetary/apod';
+
+    // DOM
+    const mediaEl = document.getElementById('media');
+    const loaderEl = document.getElementById('loader');
+    const titleEl = document.getElementById('title');
+    const dateEl = document.getElementById('date');
+    const explanationEl = document.getElementById('explanation');
+    const linksEl = document.getElementById('links');
+    const errorEl = document.getElementById('error');
+
+    const dateInput = document.getElementById('dateInput');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const todayBtn = document.getElementById('todayBtn');
+    const openCalendarBtn = document.getElementById('openCalendarBtn');
+    const selectDateBtn = document.getElementById('selectDateBtn');
+    const calendarBox = document.getElementById('calendarBox');
+
+    // Fecha mínima de APOD: 1995-06-16 (APOD comenzó en 1995)
+    const APOD_START = new Date('1995-06-16');
+
+    // helpers
+    function showLoader(show = true) {
+      loaderEl.style.display = show ? 'flex' : 'none';
+    }
+    function showError(msg) {
+      if (!msg) { errorEl.style.display = 'none'; errorEl.textContent = ''; return; }
+      errorEl.style.display = 'block';
+      errorEl.textContent = msg;
+    }
+    function clearMedia() {
+      mediaEl.querySelectorAll('img, iframe, video, a').forEach(n => n.remove());
+    }
+
+    // Formatea Date -> "YYYY-MM-DD"
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // Obtén la fecha por defecto (hoy)
+    const today = new Date();
+    // max para date input = hoy (no se puede pedir una fecha futura)
+    dateInput.max = formatDateISO(today);
+
+    // Establecer valor inicial del input a hoy
+    dateInput.value = formatDateISO(today);
+
+    // Deshabilita botón "Siguiente" si la fecha seleccionada es hoy
+    function updateNextBtnState(selectedDate) {
+      const sel = new Date(selectedDate);
+      nextBtn.disabled = formatDateISO(sel) === formatDateISO(today);
+    }
+
+    // Fetch APOD
+    async function fetchAPOD(date) {
+      showError('');
+      showLoader(true);
+      clearMedia();
+      titleEl.textContent = 'Cargando...';
+      explanationEl.textContent = '';
+
+      try {
+        let url = `${BASE}?api_key=${encodeURIComponent(NASA_API_KEY)}`;
+        if (date) url += `&date=${encodeURIComponent(date)}`;
+
+        const res = await fetch(url);
+        if (!res.ok) {
+          const txt = await res.text();
+          try {
+            const errJson = JSON.parse(txt);
+            throw new Error(errJson.msg || errJson.error || res.statusText);
+          } catch {
+            throw new Error(res.statusText || 'Error en la petición');
+          }
+        }
+        const data = await res.json();
+        renderAPOD(data);
+      } catch (err) {
+        titleEl.textContent = 'No disponible';
+        explanationEl.textContent = '';
+        showError('Error: ' + (err.message || err));
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // Renderizar respuesta
+    function renderAPOD(data) {
+      showError('');
+      titleEl.textContent = data.title || 'Sin título';
+      dateEl.textContent = data.date || '';
+      explanationEl.textContent = data.explanation || '';
+
+      // LINKS (HD, fuente)
+      linksEl.innerHTML = '';
+      if (data.hdurl) {
+        const a = document.createElement('a');
+        a.href = data.hdurl;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'Abrir HD';
+        a.className = 'primary';
+        linksEl.appendChild(a);
+      } else if (data.url) {
+        const a = document.createElement('a');
+        a.href = data.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'Fuente';
+        linksEl.appendChild(a);
+      }
+
+      // Mostrar media: image o video (youtube/vimeo/embed)
+      clearMedia();
+      if (data.media_type === 'image') {
+        const img = document.createElement('img');
+        img.alt = data.title || 'APOD image';
+        img.src = data.url;
+        img.loading = 'lazy';
+        mediaEl.appendChild(img);
+      } else if (data.media_type === 'video') {
+        const iframe = document.createElement('iframe');
+        iframe.src = data.url;
+        iframe.title = data.title || 'APOD video';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        mediaEl.appendChild(iframe);
+      } else {
+        const p = document.createElement('p');
+        p.textContent = 'Tipo de media no soportado: ' + data.media_type;
+        mediaEl.appendChild(p);
+      }
+
+      // actualizar estado botones
+      dateInput.value = data.date || dateInput.value;
+      updateNextBtnState(dateInput.value);
+    }
+
+    // Eventos
+    prevBtn.addEventListener('click', () => {
+      const current = new Date(dateInput.value);
+      current.setDate(current.getDate() - 1);
+      if (current < APOD_START) {
+        showError('No hay imágenes antes de 1995-06-16.');
+        return;
+      }
+      const iso = formatDateISO(current);
+      dateInput.value = iso;
+      fetchAPOD(iso);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      const current = new Date(dateInput.value);
+      current.setDate(current.getDate() + 1);
+      if (current > today) {
+        showError('No se pueden pedir fechas futuras.');
+        return;
+      }
+      const iso = formatDateISO(current);
+      dateInput.value = iso;
+      fetchAPOD(iso);
+    });
+
+    todayBtn.addEventListener('click', () => {
+      const iso = formatDateISO(today);
+      dateInput.value = iso;
+      fetchAPOD(iso);
+    });
+
+    // Abrir/cerrar calendario
+    openCalendarBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      calendarBox.style.display = calendarBox.style.display === 'block' ? 'none' : 'block';
+    });
+
+    // Cerrar calendario al hacer click fuera
+    document.addEventListener('click', (e) => {
+      if (!calendarBox.contains(e.target) && e.target !== openCalendarBtn) {
+        calendarBox.style.display = 'none';
+      }
+    });
+
+    // Buscar desde calendario
+    selectDateBtn.addEventListener('click', () => {
+      const val = dateInput.value;
+      if (!val) { showError('Selecciona una fecha válida.'); return; }
+      const picked = new Date(val);
+      if (picked < APOD_START) { showError('La API APOD solo tiene datos desde 1995-06-16.'); return; }
+      if (picked > today) { showError('No se pueden pedir fechas futuras.'); return; }
+      calendarBox.style.display = 'none';
+      fetchAPOD(val);
+    });
+
+    // cuando cambie el input manualmente, actualizar estado nextBtn
+    dateInput.addEventListener('change', (e) => {
+      updateNextBtnState(e.target.value);
+    });
+
+    // Carga inicial: APOD del día
+    fetchAPOD(formatDateISO(today));
+  </script>
+</body>
+</html>
